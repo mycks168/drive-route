@@ -48,7 +48,12 @@ def update_highway_master(request: MasterUpdateRequest) -> MasterUpdateSummary:
     start_time = time.perf_counter()
     existing = read_master_metadata(request.target_db_path)
 
-    with tempfile.TemporaryDirectory(prefix="drive-route-master-") as tmp_dir_str:
+    request.target_db_path.parent.mkdir(parents=True, exist_ok=True)
+    # 同一ファイルシステム上で原子的リネームするため、本番マスタと同じディレクトリ配下を作業領域にする
+    with tempfile.TemporaryDirectory(
+        prefix="drive-route-master-",
+        dir=request.target_db_path.parent,
+    ) as tmp_dir_str:
         tmp_dir = Path(tmp_dir_str)
         if request.local_pbf_path is not None:
             pbf_path = request.local_pbf_path

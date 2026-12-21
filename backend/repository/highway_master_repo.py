@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import errno
 from pathlib import Path
 import shutil
 import sqlite3
@@ -225,5 +226,13 @@ def promote_master_database(
     if target_db_path.is_file():
         backup_path = target_db_path.with_suffix(target_db_path.suffix + ".bak")
         shutil.copy2(target_db_path, backup_path)
-    staged_db_path.replace(target_db_path)
+    try:
+        staged_db_path.replace(target_db_path)
+    except OSError as exc:
+        if exc.errno != errno.EXDEV:
+            raise
+        same_fs_tmp = target_db_path.with_suffix(target_db_path.suffix + ".tmp")
+        shutil.copy2(staged_db_path, same_fs_tmp)
+        same_fs_tmp.replace(target_db_path)
+        staged_db_path.unlink(missing_ok=True)
     return metadata

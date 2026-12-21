@@ -108,6 +108,33 @@ def test_highway_master_repo_lifecycle_and_errors(tmp_path: Path) -> None:
     assert (tmp_path / "prod.sqlite3.bak").is_file()
 
 
+def test_promote_master_exdev_fallback(tmp_path: Path) -> None:
+    """クロスデバイス（EXDEV）時は同一ディレクトリ経由で安全に差し替え、他のOSErrorは再送出することを確認する。"""
+    target = tmp_path / "prod.sqlite3"
+    build_sample_master_db(target)
+    staged_exdev = tmp_path / "staged_exdev.sqlite3"
+    build_sample_master_db(staged_exdev)
+    real_replace = Path.replace
+
+    def fake_exdev_once(self: Path, dst: Path) -> Path:
+        if self == staged_exdev:
+            raise OSError(18, "Invalid cross-device link")
+        return real_replace(self, dst)
+
+    with patch.object(Path, "replace", fake_exdev_once):
+        promoted2 = highway_master_repo.promote_master_database(staged_exdev, target, min_facilities=1, min_links=1)
+    assert isinstance(promoted2, MasterMetadata)
+    assert not staged_exdev.exists()
+
+    staged_err = tmp_path / "staged_err.sqlite3"
+    build_sample_master_db(staged_err)
+    with (
+        patch.object(Path, "replace", side_effect=OSError(13, "Permission denied")),
+        pytest.raises(OSError),
+    ):
+        highway_master_repo.promote_master_database(staged_err, target, min_facilities=1, min_links=1)
+
+
 def test_google_routes_client() -> None:
     """Google Routes API クライアントの正常系・座標指定・経由地・エラー系を確認する。"""
     sample_json = {
