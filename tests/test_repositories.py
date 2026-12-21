@@ -166,10 +166,15 @@ def test_google_routes_client() -> None:
     mock_resp.json.return_value = sample_json
     mock_resp.raise_for_status.return_value = None
 
-    with patch("backend.repository.google_routes_client.httpx.post", return_value=mock_resp):
+    with patch("backend.repository.google_routes_client.httpx.post", return_value=mock_resp) as mock_post:
         routes = google_routes_client.fetch_google_routes(
-            api_key="k", origin="35.17,136.88", destination="軽井沢駅", via="富山駅"
+            api_key="k",
+            origin="35.17,136.88",
+            destination="軽井沢駅",
+            via="富山駅",
+            modifiers=google_routes_client.RouteModifiers(avoid_highways=True, avoid_tolls=True),
         )
+    assert mock_post.call_args.kwargs["json"]["routeModifiers"] == {"avoidHighways": True, "avoidTolls": True}
     assert len(routes) == 2
     assert routes[0].is_default is True
     assert routes[0].distance_km == 270.0

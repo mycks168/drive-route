@@ -41,8 +41,9 @@ http://127.0.0.1:8785/?origin=さいたま市&destination=静岡駅&via=首都�
 ### 4. CLIからの実行
 
 ```bash
-# 複数ルート・経由地比較
+# 複数ルート・経由地比較（一般道のみは --avoid-highways --avoid-tolls を付与）
 uv run drive-route compare --origin 名古屋駅 --destination 軽井沢駅 --via 富山駅
+uv run drive-route compare --origin 名古屋駅 --destination バンテリンドームナゴヤ --avoid-highways --avoid-tolls
 
 # 指定地点周辺のリアルタイム渋滞・混雑
 uv run drive-route flow --place 名古屋駅 --radius-km 20

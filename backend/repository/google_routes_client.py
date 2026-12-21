@@ -21,6 +21,14 @@ GOOGLE_FIELD_MASK = (
 
 
 @dataclass(frozen=True)
+class RouteModifiers:
+    """Google Routes API の回避オプション（高速道路・有料道路）。"""
+
+    avoid_highways: bool = False
+    avoid_tolls: bool = False
+
+
+@dataclass(frozen=True)
 class ComputedRoute:
     """Google Routes API から抽出した1ルート分の型付き結果。"""
 
@@ -103,6 +111,7 @@ def fetch_google_routes(
     origin: str,
     destination: str,
     via: str | None = None,
+    modifiers: RouteModifiers | None = None,
 ) -> list[ComputedRoute]:
     """Google Routes API へ経路計算を問い合わせて ComputedRoute 一覧を返す。"""
     body: dict[str, object] = {
@@ -117,6 +126,11 @@ def fetch_google_routes(
     }
     if via is not None:
         body["intermediates"] = [_build_waypoint(via)]
+    if modifiers is not None and (modifiers.avoid_highways or modifiers.avoid_tolls):
+        body["routeModifiers"] = {
+            "avoidHighways": modifiers.avoid_highways,
+            "avoidTolls": modifiers.avoid_tolls,
+        }
 
     headers = {
         "Content-Type": "application/json",

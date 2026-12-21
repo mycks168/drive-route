@@ -29,6 +29,8 @@ def build_cli_parser() -> argparse.ArgumentParser:
     p_cmp.add_argument("--origin", required=True, help="出発地（地名・施設名・緯度,経度）")
     p_cmp.add_argument("--destination", required=True, help="目的地（地名・施設名・緯度,経度）")
     p_cmp.add_argument("--via", action="append", default=[], help="経由地（最大3回指定可）")
+    p_cmp.add_argument("--avoid-highways", action="store_true", help="高速道路を回避する")
+    p_cmp.add_argument("--avoid-tolls", action="store_true", help="有料道路を回避する")
     p_cmp.add_argument("--json", action="store_true", dest="as_json", help="JSON形式で出力")
 
     p_flow = sub.add_parser("flow", help="指定地点周辺のリアルタイム渋滞・混雑を調べる")
@@ -105,7 +107,13 @@ def _format_regulations_text(resp: RegulationListResponse, target_desc: str) -> 
 def _run_compare_cmd(args: argparse.Namespace, settings: AppSettings) -> str:
     """compare サブコマンドを実行して出力文字列を返す。"""
     try:
-        req = RouteCompareRequest(origin=args.origin, destination=args.destination, vias=args.via)
+        req = RouteCompareRequest(
+            origin=args.origin,
+            destination=args.destination,
+            vias=args.via,
+            avoid_highways=args.avoid_highways,
+            avoid_tolls=args.avoid_tolls,
+        )
     except ValidationError as exc:
         detail = "; ".join(str(err.get("msg", "入力が不正です")) for err in exc.errors())
         raise InputValidationError(detail, "E-1001") from exc

@@ -186,7 +186,7 @@ flowchart TB
   4. 取得した `encodedPolyline` を緯度経度列へ展開し、標準ルートの先頭をメイン（最速基準）として全ルートの `delay_seconds` および `diff_from_primary_seconds` を算出する。
   5. 日本語要約文（`summary_text`）を生成し、`RouteCompareResponse` として返却する。
 - **入力・出力定義**:
-  - 入力: `origin: str`, `destination: str`, `vias: list[str]`（0〜3件）
+  - 入力: `origin: str`, `destination: str`, `vias: list[str]`（0〜3件）, `avoid_highways: bool`（既定false）, `avoid_tolls: bool`（既定false）
   - 出力: `origin: GeoPoint`, `destination: GeoPoint`, `routes: list[RouteOption]`, `warnings: list[str]`, `summary_text: str`
 - **ビジネスルール・条件分岐**:
   - `lat,lng` 形式にパースできる場合は `location.latLng`、それ以外は `address` として Google Routes API へ直接渡す（`regionCode="JP"`, `languageCode="ja"`）。
@@ -238,7 +238,7 @@ flowchart TB
 #### 4.2.5 FN-005 外部連携用CLI
 - **処理フロー**:
   1. `drive-route` CLI（サブコマンド `compare` / `flow` / `regulations`）の引数を解析する。
-     - `compare`: `--origin`（必須）、`--destination`（必須）、`--via`（任意・最大3回指定可）、`--json`
+     - `compare`: `--origin`（必須）、`--destination`（必須）、`--via`（任意・最大3回指定可）、`--avoid-highways`（任意）、`--avoid-tolls`（任意）、`--json`
      - `flow`: `--place`（必須・地名または `lat,lng`）、`--radius-km`（任意・既定20・最大45）、`--limit`（任意・既定8）、`--json`
      - `regulations`: `--road`（任意）、`--area`（任意）、`--kind`（任意）、`--limit`（任意・既定8）、`--json`
   2. `flow` で `--place` が緯度経度でない場合は HERE Geocoding API（`IF-005`）で座標へ変換し、半径から BBOX を生成して `FN-002` のシナリオ層を実行し、道路名単位で集約する。HERE API キー未設定・通信エラー時は CLI ではエラーとして終了コード `1` を返す。
@@ -304,6 +304,7 @@ stateDiagram-v2
 | `origin` | 出発地 | テキスト | 必須 | 空文字（URLクエリ優先） | 最大100文字、地名・道の駅・座標可 |
 | `destination` | 目的地 | テキスト | 必須 | 空文字（URLクエリ優先） | 最大100文字 |
 | `via[]` | 経由地（0〜3件） | テキスト配列 | 任意 | 0件（URLクエリ優先） | `＋経由地を追加` で追加、各行に削除ボタン、各最大100文字 |
+| `avoid-highways` | 高速・有料回避 | チェックボックス | 任意 | `false`（URLクエリ優先） | ON時は `avoid_highways=true`・`avoid_tolls=true` で一般道ルートを比較 |
 | `route-list` | ルート比較カード | 表示専用 | - | 空 | 色ドット・左5px色枠・ラベル・説明・所要時間・距離・メイン比差・遅延タグ |
 | `bbox-only` | 地図範囲連動 | チェックボックス | 任意 | `true` | OFF時は全国規制対象 |
 | `flow-enabled` | リアルタイム渋滞線 | チェックボックス | 任意 | `true` | HERE Flow v7 レイヤー切替 |
@@ -533,7 +534,7 @@ flowchart TD
 #### 8.2.2 `POST /api/routes/compare`（複数ルート・経由地比較）
 - **認証方式**: `Authorization: Bearer <token>`（必須）
 - **リクエストボディ（JSON）**:
-  - `origin: str`（必須・1〜100文字）、`destination: str`（必須・1〜100文字）、`vias: list[str]`（任意・0〜3件・各100文字以内）
+  - `origin: str`（必須・1〜100文字）、`destination: str`（必須・1〜100文字）、`vias: list[str]`（任意・0〜3件・各100文字以内）、`avoid_highways: bool`（任意・既定false）、`avoid_tolls: bool`（任意・既定false）
 - **レスポンス**:
   - HTTP 200:
     - `origin: {label: str, latitude: float, longitude: float}`

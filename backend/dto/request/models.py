@@ -14,6 +14,8 @@ class RouteCompareRequest(BaseModel):
     origin: str = Field(..., min_length=1, max_length=MAX_PLACE_LENGTH)
     destination: str = Field(..., min_length=1, max_length=MAX_PLACE_LENGTH)
     vias: list[str] = Field(default_factory=list)
+    avoid_highways: bool = False
+    avoid_tolls: bool = False
 
     @field_validator("origin", "destination")
     @classmethod

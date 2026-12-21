@@ -9,7 +9,7 @@ from backend.common.errors import ConfigurationError, DriveRouteError
 from backend.dto.request.models import RouteCompareRequest
 from backend.dto.response.models import GeoPointResponse, RouteCompareResponse, RouteOptionResponse
 from backend.repository.config import DEFAULT_CONFIG_DIR, resolve_google_routes_key
-from backend.repository.google_routes_client import ComputedRoute, fetch_google_routes
+from backend.repository.google_routes_client import ComputedRoute, RouteModifiers, fetch_google_routes
 from backend.service.traffic_rules import format_duration_ja
 
 
@@ -67,6 +67,10 @@ def compare_routes(
             error_code="E-2001",
         )
 
+    modifiers = RouteModifiers(
+        avoid_highways=request.avoid_highways,
+        avoid_tolls=request.avoid_tolls,
+    )
     warnings: list[str] = []
     with ThreadPoolExecutor(max_workers=1 + len(request.vias)) as executor:
         base_future = executor.submit(
@@ -75,6 +79,7 @@ def compare_routes(
             origin=request.origin,
             destination=request.destination,
             via=None,
+            modifiers=modifiers,
         )
         via_futures: list[tuple[str, Future[list[ComputedRoute]]]] = [
             (
@@ -85,6 +90,7 @@ def compare_routes(
                     origin=request.origin,
                     destination=request.destination,
                     via=via_text,
+                    modifiers=modifiers,
                 ),
             )
             for via_text in request.vias

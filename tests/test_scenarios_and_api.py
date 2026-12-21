@@ -65,8 +65,15 @@ def test_compare_routes_scenario_and_partial_warning(tmp_path: Path, monkeypatch
 
     (tmp_path / "google-routes.api-key").write_text("dummy-google\n", encoding="utf-8")
 
-    def fake_fetch(*, api_key: str, origin: str, destination: str, via: str | None = None) -> list[ComputedRoute]:
-        assert api_key == "dummy-google" and origin and destination
+    def fake_fetch(
+        *,
+        api_key: str,
+        origin: str,
+        destination: str,
+        via: str | None = None,
+        modifiers: object = None,
+    ) -> list[ComputedRoute]:
+        assert api_key == "dummy-google" and origin and destination and modifiers is not None
         if via == "失敗経由":
             raise ExternalApiError("経由地エラー", "E-3001")
         if via == "富山駅":
@@ -249,8 +256,15 @@ def test_cli_commands(
         assert run_cli(["compare", "--origin", "名古屋駅", "--destination", "軽井沢駅", "--json"], settings) == 0
         assert json.loads(capsys.readouterr().out)["routes"][0]["label"] == "メイン"
 
-    def fake_via_fail(*, api_key: str, origin: str, destination: str, via: str | None = None) -> list[ComputedRoute]:
-        assert api_key and origin and destination
+    def fake_via_fail(
+        *,
+        api_key: str,
+        origin: str,
+        destination: str,
+        via: str | None = None,
+        modifiers: object = None,
+    ) -> list[ComputedRoute]:
+        assert api_key and origin and destination and modifiers is not None
         if via:
             raise ExternalApiError("経由失敗", "E-3001")
         return [_sample_computed_route("中央道", 3600, 3600, True)]

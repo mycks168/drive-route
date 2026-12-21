@@ -263,7 +263,7 @@
   /**
    * 複数ルート・経由地比較APIを呼び出す。
    */
-  async function runCompare(origin, destination, vias) {
+  async function runCompare(origin, destination, vias, avoidHighways = false) {
     const statusEl = document.getElementById("route-status");
     const btn = document.getElementById("search-btn");
     statusEl.textContent = "検索中...";
@@ -271,7 +271,13 @@
     try {
       const data = await apiFetch("/api/routes/compare", {
         method: "POST",
-        body: JSON.stringify({ origin, destination, vias }),
+        body: JSON.stringify({
+          origin,
+          destination,
+          vias,
+          avoid_highways: avoidHighways,
+          avoid_tolls: avoidHighways,
+        }),
       });
       renderRoutes(data);
       statusEl.textContent = `${data.routes.length}ルート取得`;
@@ -534,7 +540,8 @@
       document.getElementById("route-status").textContent = "出発地と目的地を入力してください。";
       return;
     }
-    runCompare(origin, destination, collectVias());
+    const avoidHighways = document.getElementById("avoid-highways").checked;
+    runCompare(origin, destination, collectVias(), avoidHighways);
   });
   document.getElementById("reg-refresh-btn").addEventListener("click", () => {
     loadRegulations();
@@ -554,12 +561,18 @@
     .filter((v) => v.length > 0)
     .slice(0, MAX_VIA_COUNT);
 
+  const initAvoidHighways =
+    urlParams.get("avoid_highways") === "1" ||
+    urlParams.get("avoid_highways") === "true" ||
+    urlParams.get("avoid_tolls") === "1";
+
   if (initOrigin) document.getElementById("origin-input").value = initOrigin;
   if (initDest) document.getElementById("destination-input").value = initDest;
+  document.getElementById("avoid-highways").checked = initAvoidHighways;
   for (const via of initVias) addViaInputRow(via);
 
   if (initOrigin && initDest) {
-    runCompare(initOrigin, initDest, initVias);
+    runCompare(initOrigin, initDest, initVias, initAvoidHighways);
   }
   loadRegulations();
   loadTrafficFlow();

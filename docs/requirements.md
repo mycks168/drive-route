@@ -244,7 +244,7 @@ flowchart TD
 ```
 
 ##### 入力・出力
-- **入力**: `origin`（文字列・必須）、`destination`（文字列・必須）、`vias`（文字列配列・任意・最大3件）
+- **入力**: `origin`（文字列・必須）、`destination`（文字列・必須）、`vias`（文字列配列・任意・最大3件）、`avoid_highways`（真偽値・任意・既定false）、`avoid_tolls`（真偽値・任意・既定false）
 - **出力**: `origin`（ラベル・座標）、`destination`（ラベル・座標）、`routes[]`（ラベル・ルート説明・距離km・所要秒・遅延秒・メイン比差秒・ポリライン座標列）、`summary_text`（日本語要約）
 
 ##### ビジネスルール・条件分岐
