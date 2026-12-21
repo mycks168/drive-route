@@ -42,17 +42,23 @@ def test_config_loaders(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None
 
     monkeypatch.delenv("GOOGLE_ROUTES_API_KEY", raising=False)
     monkeypatch.delenv("HERE_API_KEY", raising=False)
+    monkeypatch.delenv("DRIVE_ROUTE_REGULATIONS_URL", raising=False)
     assert config.resolve_google_routes_key(tmp_path) is None
     assert config.resolve_here_api_key(tmp_path) is None
+    assert config.resolve_regulations_url(tmp_path) is None
     (tmp_path / "google-routes.api-key").write_text("g-file-key\n", encoding="utf-8")
     (tmp_path / "here.api-key").write_text("h-file-key\n", encoding="utf-8")
+    (tmp_path / "regulations.url").write_text("https://example.com/reg.json\n", encoding="utf-8")
     assert config.resolve_google_routes_key(tmp_path) == "g-file-key"
     assert config.resolve_here_api_key(tmp_path) == "h-file-key"
+    assert config.resolve_regulations_url(tmp_path) == "https://example.com/reg.json"
 
     monkeypatch.setenv("GOOGLE_ROUTES_API_KEY", "g-env")
     monkeypatch.setenv("HERE_API_KEY", "h-env")
+    monkeypatch.setenv("DRIVE_ROUTE_REGULATIONS_URL", "https://example.com/env.json")
     assert config.resolve_google_routes_key(tmp_path) == "g-env"
     assert config.resolve_here_api_key(tmp_path) == "h-env"
+    assert config.resolve_regulations_url(tmp_path) == "https://example.com/env.json"
 
 
 def test_highway_master_repo_lifecycle_and_errors(tmp_path: Path) -> None:
@@ -323,7 +329,7 @@ def test_ihighway_client() -> None:
     mock_resp.json.return_value = payload
     mock_resp.raise_for_status.return_value = None
     with patch("backend.repository.ihighway_client.httpx.get", return_value=mock_resp):
-        snap = ihighway_client.fetch_ihighway_snapshot()
+        snap = ihighway_client.fetch_ihighway_snapshot("https://example.com/traffic.json")
     assert snap.updated_at_jst == "2026-12-21T12:00:00+09:00"
     assert len(snap.events) == 2
 
@@ -336,10 +342,10 @@ def test_ihighway_client() -> None:
         patch("backend.repository.ihighway_client.httpx.get", return_value=mock_non_dict),
         pytest.raises(ExternalApiError),
     ):
-        ihighway_client.fetch_ihighway_snapshot()
+        ihighway_client.fetch_ihighway_snapshot("https://example.com/traffic.json")
 
     with (
         patch("backend.repository.ihighway_client.httpx.get", side_effect=httpx.ConnectError("err")),
         pytest.raises(ExternalApiError),
     ):
-        ihighway_client.fetch_ihighway_snapshot()
+        ihighway_client.fetch_ihighway_snapshot("https://example.com/traffic.json")

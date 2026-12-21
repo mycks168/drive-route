@@ -15,6 +15,8 @@ printf '%s\n' '<YOUR_HERE_API_KEY>' > ~/.config/drive-route/here.api-key
 chmod 600 ~/.config/drive-route/google-routes.api-key ~/.config/drive-route/here.api-key
 ```
 
+高速道路の規制・通行止め一覧を表示する場合は、取得先 JSON の URL を `$HOME/.config/drive-route/regulations.url`（または環境変数 `DRIVE_ROUTE_REGULATIONS_URL`）に設定します（未設定時は規制一覧をスキップします）。
+
 ### 2. 初回高速道路マスタの構築
 
 初回起動前に高速道路マスタ更新コマンドを実行します（月1回の定期更新も同じコマンドで実行できます）。

@@ -11,9 +11,8 @@ from backend.common.errors import ExternalApiError
 from backend.entity.models import RawRegulationEvent
 from backend.service.traffic_rules import AREA_NAMES, KIND_LABELS
 
-IHIGHWAY_TRAFFIC_URL = "https://ihighway.jp/datas/json/traffic.json"
-IHIGHWAY_TIMEOUT_SECONDS = 12.0
-IHIGHWAY_USER_AGENT = "drive-route/1.0"
+REGULATIONS_TIMEOUT_SECONDS = 12.0
+REGULATIONS_USER_AGENT = "drive-route/1.0"
 _UPDATED_RE = re.compile(r"(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})")
 _KM_RE = re.compile(r"([0-9]+(?:\.[0-9]+)?)")
 
@@ -123,33 +122,33 @@ def _parse_area_events(area_id: str, area_name: str, area_block: dict[str, objec
     return events
 
 
-def parse_ihighway_json(payload: dict[str, object]) -> IHighwaySnapshot:
-    """iHighway 公開 JSON 辞書を IHighwaySnapshot へ変換する。"""
+def parse_ihighway_json(payload: dict[str, object], source_url: str = "") -> IHighwaySnapshot:
+    """高速道路規制 JSON 辞書を IHighwaySnapshot へ変換する。"""
     updated = _parse_updated(str(payload.get("updated") or ""))
     events: list[RawRegulationEvent] = []
     for area_id, area_name in AREA_NAMES.items():
         area_block = payload.get(area_id)
         if isinstance(area_block, dict):
             events.extend(_parse_area_events(area_id, area_name, area_block))
-    return IHighwaySnapshot(source=IHIGHWAY_TRAFFIC_URL, updated_at_jst=updated, events=events)
+    return IHighwaySnapshot(source=source_url, updated_at_jst=updated, events=events)
 
 
-def fetch_ihighway_snapshot() -> IHighwaySnapshot:
-    """NEXCO iHighway 公開 JSON を取得してパース結果を返す。"""
+def fetch_ihighway_snapshot(regulations_url: str) -> IHighwaySnapshot:
+    """設定で指定された高速道路規制 JSON URL を取得してパース結果を返す。"""
     try:
         response = httpx.get(
-            IHIGHWAY_TRAFFIC_URL,
-            headers={"User-Agent": IHIGHWAY_USER_AGENT, "Accept": "application/json"},
-            timeout=IHIGHWAY_TIMEOUT_SECONDS,
+            regulations_url,
+            headers={"User-Agent": REGULATIONS_USER_AGENT, "Accept": "application/json"},
+            timeout=REGULATIONS_TIMEOUT_SECONDS,
         )
         response.raise_for_status()
         payload = response.json()
     except (httpx.HTTPError, ValueError) as exc:
         raise ExternalApiError(
-            f"NEXCO iHighway データの取得に失敗しました ({IHIGHWAY_TRAFFIC_URL}): {exc}",
+            f"高速道路規制データの取得に失敗しました ({regulations_url}): {exc}",
             error_code="E-3002",
         ) from exc
 
     if not isinstance(payload, dict):
-        raise ExternalApiError("NEXCO iHighway の応答形式が不正です。", error_code="E-3002")
-    return parse_ihighway_json(payload)
+        raise ExternalApiError("高速道路規制データの応答形式が不正です。", error_code="E-3002")
+    return parse_ihighway_json(payload, source_url=regulations_url)

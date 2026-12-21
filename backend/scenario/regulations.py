@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
 
 from backend.common.logging import log_event
 from backend.dto.response.models import RegulationItemResponse, RegulationListResponse
 from backend.entity.models import BoundingBox, RawRegulationEvent
+from backend.repository.config import DEFAULT_CONFIG_DIR, resolve_regulations_url
 from backend.repository.ihighway_client import fetch_ihighway_snapshot
 from backend.service.highway_graph import HighwayGraph
 from backend.service.traffic_rules import (
@@ -53,10 +55,17 @@ def _filter_raw_events(
     return deduplicate_and_sort_regulations(filtered)
 
 
-def get_regulations(query: RegulationQuery, graph: HighwayGraph) -> RegulationListResponse:
-    """iHighway 規制データを取得し、ローカル高速道路マスタで本線解決して返す。"""
+def get_regulations(
+    query: RegulationQuery,
+    graph: HighwayGraph,
+    config_dir: Path = DEFAULT_CONFIG_DIR,
+) -> RegulationListResponse:
+    """設定URLから高速道路規制データを取得し、ローカル高速道路マスタで本線解決して返す。"""
     bbox = parse_bbox(query.bbox_text) if query.bbox_text else None
-    snapshot = fetch_ihighway_snapshot()
+    regulations_url = resolve_regulations_url(config_dir)
+    if not regulations_url:
+        return RegulationListResponse(source="unconfigured", updated_at_jst="", total_count=0, items=[])
+    snapshot = fetch_ihighway_snapshot(regulations_url)
     candidates = _filter_raw_events(snapshot.events, query, bbox)
 
     items: list[RegulationItemResponse] = []

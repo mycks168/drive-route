@@ -516,7 +516,7 @@ flowchart TD
 #### 外部API連携詳細
 - **IF-001 Google Routes API**: `POST https://routes.googleapis.com/directions/v2:computeRoutes`、ヘッダ `X-Goog-Api-Key`・`X-Goog-FieldMask`（`routes.routeLabels,routes.description,routes.distanceMeters,routes.duration,routes.staticDuration,routes.polyline.encodedPolyline,routes.legs.startLocation,routes.legs.endLocation`）、ボディに `origin`, `destination`, `intermediates`（経由地時1地点）, `travelMode="DRIVE"`, `routingPreference="TRAFFIC_AWARE_OPTIMAL"`, `languageCode="ja"`, `regionCode="JP"`。
 - **IF-002 HERE Traffic Flow API v7**: `GET https://data.traffic.hereapi.com/v7/flow`、クエリ `in=bbox:west,south,east,north`, `locationReferencing=shape`, `functionalClasses`, `apiKey`。
-- **IF-003 NEXCO iHighway 公開JSON**: `GET https://ihighway.jp/datas/json/traffic.json`（認証不要、`User-Agent` 付与）。
+- **IF-003 高速道路規制JSON**: 環境変数 `DRIVE_ROUTE_REGULATIONS_URL` または `$HOME/.config/drive-route/regulations.url` で指定された URL へ `GET`（認証不要、`User-Agent` 付与、未設定時は空一覧を返却）。
 - **IF-004 Geofabrik 日本 PBF**: `GET https://download.geofabrik.de/asia/japan-latest.osm.pbf`（`If-None-Match` / `If-Modified-Since` 付与、環境変数でURL上書き可能）。
 - **IF-005 HERE Geocoding API**: `GET https://geocode.search.hereapi.com/v1/geocode`、クエリ `q`, `in=countryCode:JPN`, `lang=ja`, `limit=1`, `apiKey`。
 
@@ -576,8 +576,8 @@ flowchart TD
 ### 8.3 ファイル連携設計
 - **設定・クレデンシャルファイル（`$HOME/.config/drive-route/` 配下）**:
   - 形式: プレーンテキスト（1行1値、文字コード UTF-8、改行コード LF、ファイル権限 `600`）
-  - ファイル名: `api_token`（Bearerトークン、未存在時は初回起動時に `secrets.token_urlsafe(32)` で権限 `600` 自動生成）、`google-routes.api-key`、`here.api-key`
-  - 各値は対応する環境変数（`DRIVE_ROUTE_API_TOKEN`, `GOOGLE_ROUTES_API_KEY`, `HERE_API_KEY`）で上書き可能。
+  - ファイル名: `api_token`（Bearerトークン、未存在時は初回起動時に `secrets.token_urlsafe(32)` で権限 `600` 自動生成）、`google-routes.api-key`、`here.api-key`、`regulations.url`（任意・高速道路規制JSONエンドポイント）
+  - 各値は対応する環境変数（`DRIVE_ROUTE_API_TOKEN`, `GOOGLE_ROUTES_API_KEY`, `HERE_API_KEY`, `DRIVE_ROUTE_REGULATIONS_URL`）で上書き可能。
 - **PBFバイナリ（`IF-004`）**: OpenStreetMap 標準 Protocolbuffer Binary Format（`osmium` ライブラリで直接ストリーム解析）。
 
 ---

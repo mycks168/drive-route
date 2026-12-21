@@ -165,7 +165,7 @@ def _register_protected_routes(app: FastAPI, context: AppContext) -> None:
     ) -> RegulationListResponse:
         """高速道路規制一覧と本線ポリラインを取得する。"""
         query = RegulationQuery(road=road, area=area, kind=kind, bbox_text=bbox, limit=limit)
-        return get_regulations(query, context.highway_graph)
+        return get_regulations(query, context.highway_graph, config_dir=context.config_dir)
 
 
 def create_app(context: AppContext) -> FastAPI:

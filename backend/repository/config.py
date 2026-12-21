@@ -84,3 +84,11 @@ def resolve_here_api_key(config_dir: Path = DEFAULT_CONFIG_DIR) -> str | None:
     if env_key:
         return env_key
     return _read_secret_file(config_dir / "here.api-key")
+
+
+def resolve_regulations_url(config_dir: Path = DEFAULT_CONFIG_DIR) -> str | None:
+    """高速道路規制JSONの取得URLを環境変数または設定ファイルから取得する。"""
+    env_url = os.environ.get("DRIVE_ROUTE_REGULATIONS_URL", "").strip()
+    if env_url:
+        return env_url
+    return _read_secret_file(config_dir / "regulations.url")

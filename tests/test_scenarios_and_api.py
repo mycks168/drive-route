@@ -36,11 +36,13 @@ from backend.service.highway_graph import HighwayGraph
 
 
 def _prepare_dummy_keys(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """テスト用のダミーAPIキーを配置し環境変数をクリアする。"""
+    """テスト用のダミーAPIキー・規制URLを配置し環境変数をクリアする。"""
     monkeypatch.delenv("GOOGLE_ROUTES_API_KEY", raising=False)
     monkeypatch.delenv("HERE_API_KEY", raising=False)
+    monkeypatch.delenv("DRIVE_ROUTE_REGULATIONS_URL", raising=False)
     (tmp_path / "google-routes.api-key").write_text("g-key\n", encoding="utf-8")
     (tmp_path / "here.api-key").write_text("h-key\n", encoding="utf-8")
+    (tmp_path / "regulations.url").write_text("https://example.com/traffic.json\n", encoding="utf-8")
 
 
 def _sample_computed_route(desc: str, dur: int, static_dur: int, is_default: bool = True) -> ComputedRoute:
@@ -204,7 +206,7 @@ def test_api_endpoints_auth_and_static(
 
     # 正常規制（本線解決＋未解決ICログ＋エリア・路線・BBOXフィルタ）
     snap = IHighwaySnapshot(
-        source="https://ihighway.jp/datas/json/traffic.json",
+        source="https://example.com/traffic.json",
         updated_at_jst="2026-12-21T12:00:00+09:00",
         events=[
             RawRegulationEvent("area04", "北陸", "上信越道", "上り", "上越高田IC→松井田妙義IC", "snowTires", "雪", None, "20分"),
@@ -231,6 +233,12 @@ def test_api_endpoints_auth_and_static(
     assert reg_area_miss.json()["total_count"] == 0
     assert reg_kind_miss.json()["total_count"] == 0
     assert reg_all.status_code == 200
+
+    # 規制URL未設定時は空一覧を返すこと
+    (tmp_path / "regulations.url").unlink()
+    unconf = client.get("/api/regulations", headers=headers)
+    assert unconf.status_code == 200
+    assert unconf.json()["source"] == "unconfigured"
 
 
 def test_cli_commands(

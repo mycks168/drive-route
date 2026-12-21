@@ -147,6 +147,7 @@ def _run_regulations_cmd(args: argparse.Namespace, settings: AppSettings) -> str
     reg_resp = get_regulations(
         RegulationQuery(road=args.road, area=args.area, kind=args.kind, limit=args.limit),
         graph=graph,
+        config_dir=settings.config_dir,
     )
     if args.as_json:
         return reg_resp.model_dump_json(indent=2)
