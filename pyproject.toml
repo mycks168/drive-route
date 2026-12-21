@@ -1,0 +1,34 @@
+[project]
+name = "drive-route"
+version = "1.0.0"
+description = "複数ルート比較・リアルタイム渋滞・高速道路規制を統合表示する単独WebアプリおよびCLI"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115.0",
+    "httpx>=0.28.0",
+    "osmium>=4.0.0",
+    "pydantic>=2.10.0",
+    "uvicorn>=0.34.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+    "pytest-cov>=6.0.0",
+]
+
+[project.scripts]
+drive-route = "backend.cli.main:cli_entry"
+drive-route-server = "backend.main:run_server"
+drive-route-update-master = "backend.batch.update_highway_master:batch_entry"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["backend"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
