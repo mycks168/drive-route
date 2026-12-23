@@ -570,7 +570,7 @@ flowchart TD
 
 #### 8.2.5 `GET /` および `GET /static/{filename}`（Web画面・静的アセット配信）
 - **認証方式**: 不要（ループバック `127.0.0.1` 配信前提、`static/` は `app.js`・`style.css` のみ許可）
-- **クエリパラメータ（`GET /`）**: `origin`（任意）、`destination`（任意）、`via`（任意・複数可）
+- **クエリパラメータ（`GET /`）**: `origin`（任意）、`destination`（任意）、`via`（任意・複数可）、`avoid_highways`（任意）、`embed`（任意・`1` で地図全面の埋め込みレイアウト）、`zoom`（任意・絶対ズーム `4〜18`）、`zoom_offset`（任意・自動フィット後の相対ズーム増減 `-6〜+6`）、`pan_x`（任意・東西方向の表示位置移動 `-10〜+10`、東/右が正）、`pan_y`（任意・南北方向の表示位置移動 `-10〜+10`、南/下が正）
 - **レスポンス**: HTTP 200（`GET /` は `text/html; charset=utf-8` かつ `Cache-Control: no-store` を付与し、静的アセットバージョンおよび起動時 Bearer トークンを埋め込んだ HTML を返却）。
 
 ### 8.3 ファイル連携設計

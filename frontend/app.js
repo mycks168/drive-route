@@ -5,9 +5,33 @@
   const API_TOKEN = CONFIG.apiToken || "";
   const MAX_VIA_COUNT = 3;
   const MOVE_DEBOUNCE_MS = 350;
+  const PAN_STEP_RATIO = 0.35;
+  const MIN_PAN_STEP = -10;
+  const MAX_PAN_STEP = 10;
   const ROUTE_COLORS = ["#1d4ed8", "#db2777", "#7c3aed", "#0f766e", "#b45309", "#be123c"];
 
-  const map = L.map("map", { zoomControl: true }).setView([35.68, 137.8], 7);
+  const urlParams = new URLSearchParams(window.location.search);
+  const IS_EMBED = urlParams.get("embed") === "1" || urlParams.get("embed") === "true";
+  const INIT_ZOOM_RAW = Number.parseInt(urlParams.get("zoom") || "", 10);
+  const INIT_ZOOM = Number.isFinite(INIT_ZOOM_RAW) ? Math.min(18, Math.max(4, INIT_ZOOM_RAW)) : null;
+  const INIT_ZOOM_OFFSET_RAW = Number.parseInt(urlParams.get("zoom_offset") || "", 10);
+  const INIT_ZOOM_OFFSET = Number.isFinite(INIT_ZOOM_OFFSET_RAW)
+    ? Math.min(6, Math.max(-6, INIT_ZOOM_OFFSET_RAW))
+    : 0;
+  const INIT_PAN_X_RAW = Number.parseInt(urlParams.get("pan_x") || "", 10);
+  const INIT_PAN_X = Number.isFinite(INIT_PAN_X_RAW)
+    ? Math.min(MAX_PAN_STEP, Math.max(MIN_PAN_STEP, INIT_PAN_X_RAW))
+    : 0;
+  const INIT_PAN_Y_RAW = Number.parseInt(urlParams.get("pan_y") || "", 10);
+  const INIT_PAN_Y = Number.isFinite(INIT_PAN_Y_RAW)
+    ? Math.min(MAX_PAN_STEP, Math.max(MIN_PAN_STEP, INIT_PAN_Y_RAW))
+    : 0;
+
+  if (IS_EMBED) {
+    document.body.classList.add("is-embed");
+  }
+
+  const map = L.map("map", { zoomControl: true }).setView([35.68, 137.8], INIT_ZOOM || 7);
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 18,
     attribution: "&copy; OpenStreetMap contributors",
@@ -147,6 +171,17 @@
   }
 
   /**
+   * URLクエリで指定されたパン段階（画面幅・高さ比）だけ地図表示位置を平行移動する。
+   */
+  function applyInitialPan() {
+    if (INIT_PAN_X === 0 && INIT_PAN_Y === 0) return;
+    const size = map.getSize();
+    map.panBy([INIT_PAN_X * size.x * PAN_STEP_RATIO, INIT_PAN_Y * size.y * PAN_STEP_RATIO], {
+      animate: false,
+    });
+  }
+
+  /**
    * ルート比較結果をサイドバーとLeaflet地図へ描画する。
    */
   function renderRoutes(data) {
@@ -256,7 +291,17 @@
       listEl.appendChild(card);
     });
 
-    if (bounds.isValid()) map.fitBounds(bounds, { padding: [32, 32] });
+    if (bounds.isValid()) {
+      map.invalidateSize();
+      map.fitBounds(bounds, { padding: [24, 24], animate: false });
+      if (INIT_ZOOM !== null) {
+        map.setZoom(INIT_ZOOM, { animate: false });
+      } else if (INIT_ZOOM_OFFSET !== 0) {
+        const targetZoom = Math.min(18, Math.max(4, map.getZoom() + INIT_ZOOM_OFFSET));
+        map.setZoom(targetZoom, { animate: false });
+      }
+      applyInitialPan();
+    }
     if (routeLayers.length > 0) highlightRoute(0);
   }
 
@@ -552,7 +597,6 @@
   document.getElementById("flow-enabled").addEventListener("change", loadTrafficFlow);
   map.on("moveend", scheduleViewportRefresh);
 
-  const urlParams = new URLSearchParams(window.location.search);
   const initOrigin = (urlParams.get("origin") || "").trim();
   const initDest = (urlParams.get("destination") || "").trim();
   const initVias = urlParams
@@ -573,6 +617,9 @@
 
   if (initOrigin && initDest) {
     runCompare(initOrigin, initDest, initVias, initAvoidHighways);
+  } else {
+    map.invalidateSize();
+    applyInitialPan();
   }
   loadRegulations();
   loadTrafficFlow();

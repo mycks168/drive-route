@@ -347,3 +347,57 @@ button:disabled {
   background: rgba(56, 189, 248, 0.22);
   color: #7dd3fc;
 }
+
+/* 狭い画面・オーバーレイ埋め込み時は地図を全面に確保し、fitBounds の超広域化を防ぐ */
+@media (max-width: 820px) {
+  .layout {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr auto;
+  }
+
+  .map-area {
+    order: 1;
+    min-height: 62vh;
+  }
+
+  .sidebar {
+    order: 2;
+    max-height: 38vh;
+    border-right: none;
+    border-top: 1px solid var(--border);
+    padding: 10px;
+    gap: 8px;
+  }
+
+  .app-header,
+  .search-form,
+  .reg-filters,
+  .reg-list {
+    display: none;
+  }
+}
+
+body.is-embed .layout {
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr auto;
+}
+
+body.is-embed .map-area {
+  order: 1;
+  min-height: 70vh;
+}
+
+body.is-embed .sidebar {
+  order: 2;
+  max-height: 30vh;
+  border-right: none;
+  border-top: 1px solid var(--border);
+  padding: 8px 10px;
+  gap: 6px;
+}
+
+body.is-embed .app-header,
+body.is-embed .search-form,
+body.is-embed .reg-panel {
+  display: none;
+}
